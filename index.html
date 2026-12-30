@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#111824">
+    <title>Secret Book</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cinzel, Playfair Display & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cinzel: ['"Cinzel"', 'serif'],
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --navy-dark: #141c2b;
+            --navy-cover: #1b2538;
+            --navy-mid: #222e46;
+            --gold-bright: #f5e096;
+            --gold-main: #e8c468;
+            --gold-classic: #d4af37;
+            --gold-dark: #9c7419;
+            --ivory-paper: #fcf7ee;
+            --ivory-edge: #e7dcc7;
+            --ink-dark: #232730;
+            --ink-muted: #5f5950;
+            --book-scale: 1;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            overflow-x: hidden;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            background: radial-gradient(circle at 50% 40%, #232e42 0%, #111824 58%, #090d14 100%);
+            color: var(--ivory-paper);
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Tekstur Kain/Kulit Halus untuk Sampul Biru Navy */
+        .navy-book-texture {
+            background-color: var(--navy-cover);
+            background-image:
+                radial-gradient(circle at 25% 18%, rgba(245, 224, 150, 0.05) 0%, transparent 45%),
+                radial-gradient(circle at 80% 85%, rgba(0, 0, 0, 0.35) 0%, transparent 55%),
+                repeating-linear-gradient(
+                    45deg,
+                    rgba(255, 255, 255, 0.012) 0px,
+                    rgba(255, 255, 255, 0.012) 1px,
+                    transparent 1px,
+                    transparent 4px
+                ),
+                repeating-linear-gradient(
+                    -45deg,
+                    rgba(0, 0, 0, 0.06) 0px,
+                    rgba(0, 0, 0, 0.06) 1px,
+                    transparent 1px,
+                    transparent 4px
+                );
+        }
+
+        /* Efek Teks Emas Foil Metalik */
+        .gold-foil-text {
+            background: linear-gradient(135deg, #b88a22 0%, #f5e096 32%, #e8c468 55%, #d4af37 78%, #9c7419 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+        }
+
+        /* Canvas Partikel Debu Emas */
+        #goldCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* Panggung 3D Buku */
+        .book-scene {
+            perspective: 2400px;
+            -webkit-perspective: 2400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 1rem;
+            box-sizing: border-box;
+        }
+
+        .book-wrapper {
+            position: relative;
+            width: 330px;
+            height: 465px;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            transform: scale(var(--book-scale));
+            transform-origin: center center;
+            transition: transform 0.95s cubic-bezier(0.32, 0.72, 0, 1);
+            will-change: transform;
+            flex-shrink: 0;
+        }
+
+        /* Saat buku terbuka, geser ke kanan sebesar setengah lebar buku agar 2 halaman pas di tengah di SEMUA layar */
+        .book-wrapper.is-open {
+            transform: scale(var(--book-scale)) translateX(165px);
+        }
+
+        @media (min-width: 768px) {
+            .book-wrapper {
+                width: 390px;
+                height: 530px;
+            }
+            .book-wrapper.is-open {
+                transform: scale(var(--book-scale)) translateX(195px);
+            }
+        }
+
+        /* Halaman Kanan Dasar (Halaman 14 - Penutup) */
+        .book-base {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--ivory-paper);
+            border-radius: 4px 14px 14px 4px;
+            box-shadow:
+                inset 20px 0 34px rgba(0, 0, 0, 0.12),
+                3px 0 0 #e6dcc8,
+                6px 0 0 #f7f1e5,
+                9px 0 0 #d8ccb5,
+                12px 0 0 #fbf7ee,
+                14px 18px 40px rgba(0, 0, 0, 0.68);
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        /* Tumpukan Kertas Dinamis Kiri & Kanan */
+        .page-stack-right,
+        .page-stack-left {
+            position: absolute;
+            top: 3px;
+            bottom: 3px;
+            width: 16px;
+            pointer-events: none;
+            transition: width 0.52s cubic-bezier(0.22, 0.9, 0.3, 1), opacity 0.4s ease;
+            z-index: 18;
+        }
+        .page-stack-right {
+            right: -16px;
+            border-radius: 0 8px 8px 0;
+            background: repeating-linear-gradient(
+                to right,
+                #f8f1e4 0px,
+                #f8f1e4 2px,
+                #d7cbb4 2px,
+                #d7cbb4 3px
+            );
+            box-shadow: 4px 8px 18px rgba(0, 0, 0, 0.38);
+        }
+        .page-stack-left {
+            left: -390px;
+            width: 0px;
+            opacity: 0;
+            border-radius: 8px 0 0 8px;
+            transform: translateX(-100%);
+            background: repeating-linear-gradient(
+                to left,
+                #f8f1e4 0px,
+                #f8f1e4 2px,
+                #d7cbb4 2px,
+                #d7cbb4 3px
+            );
+            box-shadow: -4px 8px 18px rgba(0, 0, 0, 0.38);
+        }
+        @media (max-width: 767px) {
+            .page-stack-left {
+                left: -330px;
+            }
+        }
+        .book-wrapper.is-open .page-stack-left {
+            opacity: 1;
+        }
+
+        /* Sampul Depan + Halaman Kiri (Berputar 3D) */
+        .book-front-cover {
+            position: absolute;
+            inset: 0;
+            transform-origin: left center;
+            -webkit-transform-origin: left center;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            transition: transform 0.95s cubic-bezier(0.32, 0.72, 0, 1);
+            will-change: transform;
+            z-index: 50;
+            border-radius: 4px 14px 14px 4px;
+        }
+        .book-wrapper.is-open .book-front-cover {
+            z-index: 10;
+            transform: rotateY(-180deg);
+            -webkit-transform: rotateY(-180deg);
+        }
+        .book-wrapper.is-open #padlockBtn,
+        .book-wrapper.is-open #claspStrap {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Sisi Luar Sampul Depan (Biru Navy & Emas) */
+        .cover-outer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            z-index: 1;
+            border-radius: 4px 14px 14px 4px;
+            border: 1px solid rgba(232, 196, 104, 0.45);
+            box-shadow:
+                inset 14px 0 26px rgba(0, 0, 0, 0.55),
+                inset -2px 0 6px rgba(245, 224, 150, 0.2),
+                0 22px 50px rgba(0, 0, 0, 0.72);
+            overflow: hidden;
+        }
+
+        /* Sisi Dalam Sampul Depan (Halaman Kiri: Hal 1) */
+        .cover-inner {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            transform: rotateY(180deg);
+            -webkit-transform: rotateY(180deg);
+            background: var(--ivory-paper);
+            border-radius: 14px 4px 4px 14px;
+            box-shadow:
+                inset -20px 0 34px rgba(0, 0, 0, 0.12),
+                -10px 14px 32px rgba(0, 0, 0, 0.45);
+            overflow: hidden;
+        }
+
+        /* Punggung Buku Kiri (Spine) */
+        .book-spine {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 44px;
+            background: linear-gradient(90deg, #0f1624 0%, #1b2538 35%, #24314a 55%, #161f30 85%, #0c121d 100%);
+            border-right: 1px solid rgba(232, 196, 104, 0.35);
+            z-index: 2;
+        }
+
+        /* Pengait Sabuk Kulit Kanan */
+        .clasp-strap {
+            position: absolute;
+            right: -12px;
+            top: 50%;
+            transform: translateY(-50%) translateZ(20px);
+            -webkit-transform: translateY(-50%) translateZ(20px);
+            width: 46px;
+            height: 58px;
+            background: linear-gradient(135deg, #222e46 0%, #161f30 100%);
+            border: 1.5px solid #e8c468;
+            border-right: none;
+            border-radius: 12px 0 0 12px;
+            box-shadow: -4px 6px 16px rgba(0, 0, 0, 0.55);
+            z-index: 65;
+            transition: opacity 0.45s ease, transform 0.55s ease;
+        }
+
+        .clasp-strap.is-released {
+            opacity: 0;
+            transform: translateY(-50%) translateX(28px) scale(0.85);
+            pointer-events: none;
+        }
+
+        /* Tombol Gembok Emas Interaktif */
+        .padlock-btn {
+            position: absolute;
+            right: -28px;
+            top: 50%;
+            transform: translateY(-50%) translateZ(30px);
+            -webkit-transform: translateY(-50%) translateZ(30px);
+            z-index: 75;
+            cursor: pointer;
+            filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.65));
+            transition: transform 0.3s ease, opacity 0.5s ease;
+            touch-action: manipulation;
+        }
+
+        .padlock-btn:hover {
+            transform: translateY(-52%) translateZ(40px) scale(1.06);
+            z-index: 95;
+        }
+
+        @keyframes padlockPulse {
+            0%, 100% {
+                filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 8px rgba(245, 224, 150, 0.35));
+            }
+            50% {
+                filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 18px rgba(245, 224, 150, 0.75));
+            }
+        }
+
+        .padlock-pulse {
+            animation: padlockPulse 2.4s ease-in-out infinite;
+        }
+
+        .padlock-shackle {
+            transform-origin: 18px 32px;
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .padlock-btn.is-unlocking .padlock-shackle {
+            transform: translateY(-10px) rotate(-26deg);
+        }
+
+        .padlock-btn.is-fallen {
+            opacity: 0;
+            transform: translateY(45px) rotate(18deg) scale(0.7);
+            pointer-events: none;
+        }
+
+        @keyframes shakeSoft {
+            0%, 100% { transform: translateX(0); }
+            18% { transform: translateX(-8px); }
+            36% { transform: translateX(8px); }
+            54% { transform: translateX(-5px); }
+            72% { transform: translateX(5px); }
+            90% { transform: translateX(-2px); }
+        }
+
+        .animate-shake {
+            animation: shakeSoft 0.45s ease-in-out;
+        }
+
+        /* === LEMBARAN HALAMAN 3D (SOLID, TANPA HILANG/TEMBUS) === */
+        .book-sheet {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform-origin: left center;
+            -webkit-transform-origin: left center;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            transition: transform 0.72s cubic-bezier(0.32, 0.72, 0, 1);
+            pointer-events: none;
+            will-change: transform;
+        }
+        .book-sheet.is-flipped {
+            transform: rotateY(-180deg);
+            -webkit-transform: rotateY(-180deg);
+        }
+        .book-sheet.is-flipping {
+            z-index: 60 !important;
+        }
+
+        .sheet-face {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            transform: translateZ(0);
+            -webkit-transform: translateZ(0);
+            background: var(--ivory-paper);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 1.4rem 2.2rem;
+            pointer-events: auto;
+        }
+        .sheet-front {
+            border-radius: 4px 14px 14px 4px;
+            box-shadow:
+                inset 22px 0 32px rgba(0, 0, 0, 0.10),
+                inset -2px 0 6px rgba(0, 0, 0, 0.05),
+                2px 0 8px rgba(0, 0, 0, 0.14);
+        }
+        .sheet-back {
+            transform: rotateY(180deg) translateZ(0);
+            -webkit-transform: rotateY(180deg) translateZ(0);
+            border-radius: 14px 4px 4px 14px;
+            box-shadow:
+                inset -22px 0 32px rgba(0, 0, 0, 0.10),
+                inset 2px 0 6px rgba(0, 0, 0, 0.05),
+                -2px 0 8px rgba(0, 0, 0, 0.14);
+        }
+
+        /* Bayangan lipatan dinamis yang memudar halus saat lembar berputar */
+        .sheet-front::after,
+        .sheet-back::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.36s ease;
+            background: linear-gradient(
+                90deg,
+                rgba(0, 0, 0, 0.18) 0%,
+                rgba(255, 250, 235, 0.12) 45%,
+                rgba(0, 0, 0, 0.22) 100%
+            );
+        }
+        .book-sheet.is-flipping .sheet-front::after,
+        .book-sheet.is-flipping .sheet-back::after {
+            opacity: 1;
+        }
+
+        .page-border-inner {
+            position: absolute;
+            inset: 12px;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            border-radius: 2px;
+            pointer-events: none;
+        }
+        .page-number {
+            position: absolute;
+            bottom: 14px;
+            right: 22px;
+            font-family: "Cinzel", serif;
+            font-size: 11px;
+            letter-spacing: 0.14em;
+            color: #8f6c1a;
+            opacity: 0.85;
+            pointer-events: none;
+        }
+        .sheet-back .page-number {
+            right: auto;
+            left: 22px;
+        }
+
+        /* Kartu Polaroid Interaktif (Bisa diklik untuk Zoom / Lightbox) */
+        .polaroid-card {
+            background: #ffffff;
+            padding: 7px 7px 20px 7px;
+            border-radius: 2px;
+            box-shadow: 0 6px 16px rgba(27, 37, 56, 0.18), 0 1px 3px rgba(0,0,0,0.12);
+            transition: transform 0.28s cubic-bezier(0.22, 0.9, 0.3, 1), box-shadow 0.28s ease;
+            position: relative;
+            cursor: zoom-in;
+            pointer-events: auto;
+            touch-action: manipulation;
+        }
+        .polaroid-card:hover {
+            transform: scale(1.06) rotate(0deg) !important;
+            box-shadow: 0 14px 28px rgba(27, 37, 56, 0.32), 0 0 0 1px rgba(212, 175, 55, 0.45);
+            z-index: 25 !important;
+        }
+        .polaroid-photo {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: linear-gradient(135deg, #efe7d8 0%, #e4d8c3 100%);
+            border: 1px dashed rgba(156, 116, 25, 0.35);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #8c7a5b;
+            font-size: 10px;
+            text-align: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .polaroid-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .polaroid-caption {
+            margin-top: 6px;
+            font-family: "Playfair Display", Georgia, serif;
+            font-style: italic;
+            font-size: 10px;
+            color: #464037;
+            text-align: center;
+            outline: none;
+            min-height: 14px;
+        }
+        .polaroid-tape {
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-2deg);
+            width: 42px;
+            height: 14px;
+            background: rgba(245, 224, 150, 0.55);
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+            pointer-events: none;
+        }
+        .page-note {
+            font-family: "Playfair Display", Georgia, serif;
+            font-size: 12.5px;
+            line-height: 1.55;
+            color: #2c313b;
+            background: rgba(255, 255, 255, 0.55);
+            border: 1px dashed rgba(212, 175, 55, 0.4);
+            border-radius: 6px;
+            padding: 8px 10px;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            min-height: 0;
+            touch-action: pan-y;
+            overscroll-behavior: contain;
+            position: relative;
+            z-index: 10;
+        }
+        .page-note:focus {
+            border-color: #d4af37;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        /* Read-only code-controlled notes & photos */
+        .page-note[data-placeholder]:empty::before {
+            content: attr(data-placeholder);
+            color: #9e927f;
+            font-style: italic;
+        }
+        .polaroid-caption[data-placeholder]:empty::before {
+            content: attr(data-placeholder);
+            color: #a39580;
+        }
+
+        /* Lightbox Polaroid Besar */
+        .lightbox-polaroid {
+            background: #ffffff;
+            padding: 16px 16px 46px 16px;
+            border-radius: 4px;
+            box-shadow: 0 28px 65px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(232, 196, 104, 0.35);
+            transform: scale(0.9) rotate(-1deg);
+            transition: transform 0.32s cubic-bezier(0.22, 0.9, 0.3, 1);
+            max-width: 90vw;
+            width: 360px;
+        }
+        @media (min-width: 640px) {
+            .lightbox-polaroid {
+                width: 440px;
+                padding: 20px 20px 54px 20px;
+            }
+        }
+        #photoLightbox.is-visible .lightbox-polaroid {
+            transform: scale(1) rotate(0deg);
+        }
+        .lightbox-photo-area {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background: linear-gradient(135deg, #efe7d8 0%, #e4d8c3 100%);
+            border: 1px dashed rgba(156, 116, 25, 0.38);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #7c6b4e;
+            font-size: 13px;
+            text-align: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .lightbox-photo-area img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Mode Cetak */
+        @media print {
+            body {
+                background: #fff !important;
+                color: #000 !important;
+            }
+            #topBar, #goldCanvas, #padlockBtn, #claspStrap, #questionModal, #photoLightbox, #controlsAfterOpen, #topHint {
+                display: none !important;
+            }
+            .book-wrapper {
+                transform: none !important;
+                width: 100% !important;
+                max-width: 760px !important;
+                height: auto !important;
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+                gap: 0 !important;
+            }
+            .book-front-cover, .cover-inner, .book-base {
+                position: relative !important;
+                transform: none !important;
+                box-shadow: none !important;
+                border: 1px solid #d4af37 !important;
+            }
+            .cover-outer {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-amber-300/30 selection:text-amber-100">
+
+    <!-- Canvas Partikel Debu Emas -->
+    <canvas id="goldCanvas" aria-hidden="true"></canvas>
+
+    <!-- Audio Latar Belakang Lokal (otomatis diulang saat selesai) -->
+    <audio id="bgMusic" loop preload="auto" playsinline></audio>
+
+    <!-- Definisi Gradien & Filter Emas SVG Global -->
+    <svg width="0" height="0" class="absolute pointer-events-none" aria-hidden="true">
+        <defs>
+            <linearGradient id="goldFoil" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f5e096"/>
+                <stop offset="32%" stop-color="#e8c468"/>
+                <stop offset="68%" stop-color="#d4af37"/>
+                <stop offset="100%" stop-color="#9c7419"/>
+            </linearGradient>
+            <linearGradient id="goldVertical" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f5e096"/>
+                <stop offset="50%" stop-color="#e8c468"/>
+                <stop offset="100%" stop-color="#a87e1b"/>
+            </linearGradient>
+            <linearGradient id="padlockMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fdf0b3"/>
+                <stop offset="28%" stop-color="#e8c468"/>
+                <stop offset="65%" stop-color="#c99b2a"/>
+                <stop offset="100%" stop-color="#87610f"/>
+            </linearGradient>
+            <filter id="embossGold" x="-15%" y="-15%" width="130%" height="130%">
+                <feDropShadow dx="0" dy="1.4" stdDeviation="1" flood-color="#070b12" flood-opacity="0.85"/>
+                <feDropShadow dx="0" dy="-0.5" stdDeviation="0.4" flood-color="#fff4c2" flood-opacity="0.25"/>
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- Bar Atas Navigasi & Aksi -->
+    <header id="topBar" class="fixed top-0 inset-x-0 z-30 flex items-center justify-between px-4 sm:px-6 py-3.5 pointer-events-none">
+        <button id="btnSoundToggle" class="pointer-events-auto flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900/70 backdrop-blur-md border border-[#e8c468]/35 text-amber-100/90 hover:bg-slate-800/80 transition-all text-xs font-medium shadow-lg" aria-label="Aktifkan atau matikan suara">
+            <svg id="iconSoundOn" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[#e8c468]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <svg id="iconSoundOff" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+            <span id="soundLabel" class="hidden sm:inline">Suara Aktif</span>
+        </button>
+
+        <div class="pointer-events-auto flex items-center gap-2">
+            <button id="btnPrint" class="flex items-center gap-1.5 px-3 py-2 rounded-full bg-slate-900/70 backdrop-blur-md border border-[#e8c468]/35 text-amber-100/90 hover:bg-slate-800/80 transition-all text-xs font-medium shadow-lg" title="Cetak Kartu">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[#e8c468]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                <span class="hidden sm:inline">Cetak</span>
+            </button>
+
+            <button id="btnFullscreen" class="flex items-center gap-1.5 px-3 py-2 rounded-full bg-slate-900/70 backdrop-blur-md border border-[#e8c468]/35 text-amber-100/90 hover:bg-slate-800/80 transition-all text-xs font-medium shadow-lg" title="Layar Penuh">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[#e8c468]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+                <span class="hidden sm:inline">Layar Penuh</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Konten Utama Tengah -->
+    <main class="relative z-10 min-h-screen min-h-[100dvh] flex flex-col items-center justify-center pt-16 pb-10 px-2 sm:px-4 overflow-hidden">
+        
+        <p id="topHint" class="font-cinzel text-[11px] sm:text-xs tracking-[0.25em] uppercase text-[#f5e096]/80 mb-5 text-center transition-opacity duration-500">
+            Ketuk gembok emas untuk membuka buku
+        </p>
+
+        <!-- Panggung 3D Buku -->
+        <div class="book-scene">
+            <div id="bookWrapper" class="book-wrapper">
+                <!-- Tumpukan Halaman Kiri & Kanan yang Tebalnya Berubah Dinamis -->
+                <div id="leftPageStack" class="page-stack-left" aria-hidden="true"></div>
+                <div id="rightPageStack" class="page-stack-right" aria-hidden="true"></div>
+
+                <!-- 1. HALAMAN KANAN TERAKHIR (Halaman 14: Penutup, Kutipan, Pengirim, Tanggal) -->
+                <div class="book-base p-6 sm:p-7 flex flex-col items-center justify-center text-center relative">
+                    <div class="page-border-inner"></div>
+                    <svg class="w-14 h-5 text-[#c59b2d] mb-4 opacity-80" viewBox="0 0 80 28" fill="none">
+                        <path d="M6 14H30M50 14H74" stroke="currentColor" stroke-width="1"/>
+                        <path d="M40 4L45 14L40 24L35 14Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.2"/>
+                        <circle cx="40" cy="14" r="2" fill="currentColor"/>
+                    </svg>
+                    <p id="displayQuote" class="font-serif italic text-sm sm:text-base text-[#2c313b] leading-relaxed max-w-[250px] mb-4">
+                        "Setiap orang hadir dalam hidup kita dengan tujuannya masing-masing, ada yang akan menetap namun aja juga yang datang hanya untuk singgah. Dan aku berharap kamu bukan salah satu dari yang hanya singgah untuk sementara. "
+                    </p>
+                    <div class="w-12 h-[1px] bg-gradient-to-r from-transparent via-[#d4af37] to-transparent mb-4"></div>
+                    <p class="font-cinzel text-[9.5px] tracking-[0.22em] text-[#8f6c1a] uppercase mb-1">Your Admirer</p>
+                    <p id="displaySender" class="font-serif font-semibold text-lg text-[#1b2538] mb-1">Amengg</p>
+                    <p id="displayDate" class="font-cinzel text-[10px] tracking-[0.2em] text-[#7a6d59] uppercase mb-4">31 Desember 2026</p>
+                    <div class="page-note w-full max-w-[255px] text-center text-[11.5px]" data-placeholder=" Merci pour tout, je t'aime "></div>
+                    <span class="page-number">14</span>
+                </div>
+
+                <!-- LEMBARAN 6 (Depan: Halaman 12 - Kolase Kenangan I, Belakang: Halaman 13 - Kolase Kenangan II) -->
+                <div id="sheet6" class="book-sheet">
+                    <div class="sheet-face sheet-front">
+                        <div class="page-border-inner"></div>
+                        <p class="font-cinzel text-[10px] tracking-[0.24em] text-[#8f6c1a] uppercase text-center mb-2">Galeri Kenangan I</p>
+                        <!-- 4 Foto Polaroid tersusun beraneka ragam -->
+                        <div class="relative flex-1 w-full">
+                            <!-- 1 foto landscape miring ke kiri di atas -->
+                            <div class="polaroid-card absolute top-1 left-2 w-[62%] z-10" style="transform: rotate(-4deg);">
+                                <div class="polaroid-tape" style="transform: translateX(-50%) rotate(-4deg);"></div>
+                                <div class="polaroid-photo" style="aspect-ratio: 4 / 3;"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Momen atas..."></div>
+                            </div>
+                            <!-- 2 foto kecil sejajar dengan tinggi berbeda & miring berlawanan di tengah -->
+                            <div class="polaroid-card absolute top-[38%] left-0 w-[44%] z-20" style="transform: rotate(5deg);">
+                                <div class="polaroid-tape" style="transform: translateX(-50%) rotate(3deg);"></div>
+                                <div class="polaroid-photo"><span>Foto</span></div>
+                                <div class="polaroid-caption" data-placeholder="Kiri..."></div>
+                            </div>
+                            <div class="polaroid-card absolute top-[32%] right-0 w-[45%] z-20" style="transform: rotate(-5.5deg);">
+                                <div class="polaroid-tape" style="transform: translateX(-50%) rotate(-2deg);"></div>
+                                <div class="polaroid-photo"><span>Foto</span></div>
+                                <div class="polaroid-caption" data-placeholder="Kanan..."></div>
+                            </div>
+                            <!-- 1 foto sedang sedikit menumpuk/miring ke kanan di bawah -->
+                            <div class="polaroid-card absolute bottom-2 right-5 w-[54%] z-30" style="transform: rotate(3.5deg);">
+                                <div class="polaroid-tape" style="transform: translateX(-50%) rotate(4deg);"></div>
+                                <div class="polaroid-photo" style="aspect-ratio: 4 / 3;"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Momen bawah..."></div>
+                            </div>
+                        </div>
+                        <span class="page-number">12</span>
+                    </div>
+                    <div class="sheet-face sheet-back">
+                        <div class="page-border-inner"></div>
+                        <p class="font-cinzel text-[10px] tracking-[0.24em] text-[#8f6c1a] uppercase text-center mb-2">Galeri Kenangan II</p>
+                        <!-- 5 Foto Polaroid tersusun ala scrapbook acak-estetik (-6deg sampai +6deg) -->
+                        <div class="relative flex-1 w-full">
+                            <div class="polaroid-card absolute top-0 left-1 w-[46%] z-10" style="transform: rotate(-6deg);">
+                                <div class="polaroid-tape" style="transform: translateX(-50%) rotate(-3deg);"></div>
+                                <div class="polaroid-photo"><span>Foto</span></div>
+                                <div class="polaroid-caption" data-placeholder="Cerita 1..."></div>
+                            </div>
+                            <div class="polaroid-card absolute top-2 right-1 w-[48%] z-20" style="transform: rotate(5.5deg);">
+                                <div class="polaroid-tape" style="transform: translateX(-50%) rotate(4deg);"></div>
+                                <div class="polaroid-photo" style="aspect-ratio: 4 / 3;"><span>Foto</span></div>
+                                <div class="polaroid-caption" data-placeholder="Cerita 2..."></div>
+                            </div>
+                            <div class="polaroid-card absolute top-[35%] left-[25%] w-[50%] z-30" style="transform: rotate(-2.5deg);">
+                                <div class="polaroid-tape" style="transform: translateX(-50%) rotate(1deg);"></div>
+                                <div class="polaroid-photo" style="aspect-ratio: 4 / 3;"><span>Foto</span></div>
+                                <div class="polaroid-caption" data-placeholder="Favorit..."></div>
+                            </div>
+                            <div class="polaroid-card absolute bottom-1 left-0 w-[44%] z-20" style="transform: rotate(6deg);">
+                                <div class="polaroid-tape" style="transform: translateX(-50%) rotate(-4deg);"></div>
+                                <div class="polaroid-photo"><span>Foto</span></div>
+                                <div class="polaroid-caption" data-placeholder="Cerita 4..."></div>
+                            </div>
+                            <div class="polaroid-card absolute bottom-2 right-0 w-[45%] z-10" style="transform: rotate(-5deg);">
+                                <div class="polaroid-tape" style="transform: translateX(-50%) rotate(3deg);"></div>
+                                <div class="polaroid-photo"><span>Foto</span></div>
+                                <div class="polaroid-caption" data-placeholder="Cerita 5..."></div>
+                            </div>
+                        </div>
+                        <span class="page-number">13</span>
+                    </div>
+                </div>
+
+                <!-- LEMBARAN 5 (Depan: Halaman 10, Belakang: Halaman 11) -->
+                <div id="sheet5" class="book-sheet">
+                    <div class="sheet-face sheet-front">
+                        <div class="page-border-inner"></div>
+                        <p class="font-cinzel text-[10px] tracking-[0.24em] text-[#8f6c1a] uppercase text-center mb-3">Harapan di Penghujung Tahun</p>
+                        <div class="flex items-start justify-center gap-3 mb-4 px-1">
+                            <div class="polaroid-card w-[48%]" style="transform: rotate(-3.5deg);">
+                                <div class="polaroid-tape"></div>
+                                <div class="polaroid-photo"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Momen..."></div>
+                            </div>
+                            <div class="polaroid-card w-[48%] mt-4" style="transform: rotate(3deg);">
+                                <div class="polaroid-tape" style="transform: translateX(-50%) rotate(2deg);"></div>
+                                <div class="polaroid-photo"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Momen..."></div>
+                            </div>
+                        </div>
+                        <div class="page-note flex-1 mt-1" data-placeholder="Tulis doa dan harapan baik di halaman 10..."></div>
+                        <span class="page-number">10</span>
+                    </div>
+                    <div class="sheet-face sheet-back">
+                        <div class="page-border-inner"></div>
+                        <p class="font-cinzel text-[10px] tracking-[0.24em] text-[#8f6c1a] uppercase text-center mb-3">Sampai Jumpa di Cerita Berikutnya</p>
+                        <div class="flex justify-center mb-4">
+                            <div class="polaroid-card w-[76%]" style="transform: rotate(-2deg);">
+                                <div class="polaroid-tape"></div>
+                                <div class="polaroid-photo" style="aspect-ratio: 4 / 3;"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Foto favorit..."></div>
+                            </div>
+                        </div>
+                        <div class="page-note flex-1" data-placeholder="Tulis pesan penutup sebelum halaman akhir..."></div>
+                        <span class="page-number">11</span>
+                    </div>
+                </div>
+
+                <!-- LEMBARAN 4 (Depan: Halaman 8, Belakang: Halaman 9) -->
+                <div id="sheet4" class="book-sheet">
+                    <div class="sheet-face sheet-front">
+                        <div class="page-border-inner"></div>
+                        <p class="font-cinzel text-[10px] tracking-[0.24em] text-[#8f6c1a] uppercase text-center mb-3">Fav Pictures</p>
+                        <div class="relative flex flex-col items-center gap-3 mb-3">
+                            <div class="polaroid-card w-[66%]" style="transform: rotate(2.5deg);">
+                                <div class="polaroid-tape"></div>
+                                <div class="polaroid-photo" style="aspect-ratio: 4 / 3;"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Caption..."></div>
+                            </div>
+                            <div class="flex justify-between w-full px-1 gap-2">
+                                <div class="polaroid-card w-[48%]" style="transform: rotate(-3.5deg);">
+                                    <div class="polaroid-photo"><span>Foto</span></div>
+                                    <div class="polaroid-caption" data-placeholder="Caption..."></div>
+                                </div>
+                                <div class="polaroid-card w-[48%]" style="transform: rotate(3deg);">
+                                    <div class="polaroid-photo"><span>Foto</span></div>
+                                    <div class="polaroid-caption" data-placeholder="Caption..."></div>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="page-number">8</span>
+                    </div>
+                    <div class="sheet-face sheet-back">
+                        <div class="page-border-inner"></div>
+                        <p class="font-cinzel text-[10px] tracking-[0.24em] text-[#8f6c1a] uppercase text-center mb-3">Belajar Mengikhlaskan</p>
+                        <div class="page-note mb-3" style="min-height: 115px;" data-placeholder="Tulis cerita atau ucapan di halaman 9..."></div>
+                        <div class="flex items-center justify-center gap-3 mt-1">
+                            <div class="polaroid-card w-[48%]" style="transform: rotate(3.5deg);">
+                                <div class="polaroid-tape"></div>
+                                <div class="polaroid-photo"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Momen 1..."></div>
+                            </div>
+                            <div class="polaroid-card w-[48%]" style="transform: rotate(-3deg);">
+                                <div class="polaroid-tape" style="transform: translateX(-50%) rotate(-3deg);"></div>
+                                <div class="polaroid-photo"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Momen 2..."></div>
+                            </div>
+                        </div>
+                        <span class="page-number">9</span>
+                    </div>
+                </div>
+
+                <!-- LEMBARAN 3 (Depan: Halaman 6, Belakang: Halaman 7) -->
+                <div id="sheet3" class="book-sheet">
+                    <div class="sheet-face sheet-front">
+                        <div class="page-border-inner"></div>
+                        <p class="font-cinzel text-[10px] tracking-[0.24em] text-[#8f6c1a] uppercase text-center mb-3">Kalimat Sederhana</p>
+                        <div class="flex justify-center mb-3">
+                            <div class="polaroid-card w-[74%]" style="transform: rotate(-2.5deg);">
+                                <div class="polaroid-tape"></div>
+                                <div class="polaroid-photo" style="aspect-ratio: 4 / 3;"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Kenangan tak terlupakan..."></div>
+                            </div>
+                        </div>
+                        <div class="page-note flex-1" data-placeholder="Tulis ucapan terima kasihmu di halaman 6..."></div>
+                        <span class="page-number">6</span>
+                    </div>
+                    <div class="sheet-face sheet-back">
+                        <div class="page-border-inner"></div>
+                        <p class="font-cinzel text-[10px] tracking-[0.24em] text-[#8f6c1a] uppercase text-center mb-3">Cerita Kecil yang Berarti</p>
+                        <div class="flex items-start justify-center gap-3 mb-4 px-1">
+                            <div class="polaroid-card w-[48%] mt-3" style="transform: rotate(-4deg);">
+                                <div class="polaroid-tape"></div>
+                                <div class="polaroid-photo"><span>Foto</span></div>
+                                <div class="polaroid-caption" data-placeholder="Keterangan..."></div>
+                            </div>
+                            <div class="polaroid-card w-[48%]" style="transform: rotate(3.5deg);">
+                                <div class="polaroid-tape"></div>
+                                <div class="polaroid-photo"><span>Foto</span></div>
+                                <div class="polaroid-caption" data-placeholder="Keterangan..."></div>
+                            </div>
+                        </div>
+                        <div class="page-note flex-1" data-placeholder="Tulis catatan kecil di halaman 7..."></div>
+                        <span class="page-number">7</span>
+                    </div>
+                </div>
+
+                <!-- LEMBARAN 2 (Depan: Halaman 4, Belakang: Halaman 5) -->
+                <div id="sheet2" class="book-sheet">
+                    <div class="sheet-face sheet-front">
+                        <div class="page-border-inner"></div>
+                        <p class="font-cinzel text-[10px] tracking-[0.24em] text-[#8f6c1a] uppercase text-center mb-3">Dari Waktu ke Waktu</p>
+                        <div class="flex items-start justify-center gap-3 mb-4 px-1">
+                            <div class="polaroid-card w-[48%]" style="transform: rotate(-4deg);">
+                                <div class="polaroid-tape"></div>
+                                <div class="polaroid-photo"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Keterangan..."></div>
+                            </div>
+                            <div class="polaroid-card w-[48%] mt-4" style="transform: rotate(3.5deg);">
+                                <div class="polaroid-tape" style="transform: translateX(-50%) rotate(3deg);"></div>
+                                <div class="polaroid-photo"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Keterangan..."></div>
+                            </div>
+                        </div>
+                        <div class="page-note flex-1 mt-1" data-placeholder="Tulis cerita atau ucapanmu di halaman 4..."></div>
+                        <span class="page-number">4</span>
+                    </div>
+                    <div class="sheet-face sheet-back">
+                        <div class="page-border-inner"></div>
+                        <p class="font-cinzel text-[10px] tracking-[0.24em] text-[#8f6c1a] uppercase text-center mb-3">About You</p>
+                        <div class="flex justify-center mb-4">
+                            <div class="polaroid-card w-[76%]" style="transform: rotate(2deg);">
+                                <div class="polaroid-tape"></div>
+                                <div class="polaroid-photo" style="aspect-ratio: 4 / 3;"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Judul foto favorit..."></div>
+                            </div>
+                        </div>
+                        <div class="page-note flex-1" data-placeholder="Tulis pesan atau kenanganmu di halaman 5..."></div>
+                        <span class="page-number">5</span>
+                    </div>
+                </div>
+
+                <!-- LEMBARAN 1 (Depan: Halaman 2, Belakang: Halaman 3) -->
+                <div id="sheet1" class="book-sheet">
+                    <div class="sheet-face sheet-front">
+                        <div class="page-border-inner"></div>
+                        <p class="font-cinzel text-[10px] tracking-[0.24em] text-[#8f6c1a] uppercase text-center mb-3">Galeri Polaroid</p>
+                        <div class="relative flex flex-col items-center gap-3 mb-3">
+                            <div class="polaroid-card w-[66%]" style="transform: rotate(-3deg);">
+                                <div class="polaroid-tape"></div>
+                                <div class="polaroid-photo" style="aspect-ratio: 4 / 3;"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Tulis caption foto..."></div>
+                            </div>
+                            <div class="flex justify-between w-full px-1 gap-2">
+                                <div class="polaroid-card w-[48%]" style="transform: rotate(4deg);">
+                                    <div class="polaroid-photo"><span>Foto</span></div>
+                                    <div class="polaroid-caption" data-placeholder="Caption..."></div>
+                                </div>
+                                <div class="polaroid-card w-[48%]" style="transform: rotate(-2.5deg);">
+                                    <div class="polaroid-photo"><span>Foto</span></div>
+                                    <div class="polaroid-caption" data-placeholder="Caption..."></div>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="page-number">2</span>
+                    </div>
+                    <div class="sheet-face sheet-back">
+                        <div class="page-border-inner"></div>
+                        <p class="font-cinzel text-[10px] tracking-[0.24em] text-[#8f6c1a] uppercase text-center mb-3">Cerita Kita</p>
+                        <div class="page-note mb-3" style="min-height: 115px;" data-placeholder="Tulis kisah atau pesan panjangmu di halaman 3..."></div>
+                        <div class="flex items-center justify-center gap-3 mt-1">
+                            <div class="polaroid-card w-[48%]" style="transform: rotate(-3.5deg);">
+                                <div class="polaroid-tape"></div>
+                                <div class="polaroid-photo"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Momen 1..."></div>
+                            </div>
+                            <div class="polaroid-card w-[48%]" style="transform: rotate(3deg);">
+                                <div class="polaroid-tape" style="transform: translateX(-50%) rotate(4deg);"></div>
+                                <div class="polaroid-photo"><span>Foto (dari kode)</span></div>
+                                <div class="polaroid-caption" data-placeholder="Momen 2..."></div>
+                            </div>
+                        </div>
+                        <span class="page-number">3</span>
+                    </div>
+                </div>
+
+                <!-- 2. SAMPUL DEPAN & HALAMAN KIRI (Bagian yang Berputar 3D) -->
+                <div class="book-front-cover">
+
+                    <!-- === SISI LUAR SAMPUL DEPAN (BIRU NAVY & UKIRAN EMAS KLASIK) === -->
+                    <div class="cover-outer navy-book-texture">
+                        <div class="book-spine flex flex-col items-center justify-between py-4 px-1">
+                            <div class="absolute inset-y-3 inset-x-1.5 border border-[#e8c468]/75 rounded-[1px] pointer-events-none"></div>
+                            <svg class="w-7 h-16 relative z-10" viewBox="0 0 36 80" fill="none" filter="url(#embossGold)">
+                                <path d="M18 4C14 14 8 18 18 28C28 18 22 14 18 4Z" fill="url(#goldFoil)"/>
+                                <path d="M18 28C8 24 4 32 10 38C14 42 18 36 18 36C18 36 22 42 26 38C32 32 28 24 18 28Z" stroke="url(#goldFoil)" stroke-width="1.3" fill="url(#goldFoil)" fill-opacity="0.25"/>
+                                <path d="M18 36L22 46L18 58L14 46Z" fill="url(#goldFoil)"/>
+                                <path d="M6 48C10 44 13 48 11 54M30 48C26 44 23 48 25 54" stroke="url(#goldFoil)" stroke-width="1.2" stroke-linecap="round"/>
+                                <circle cx="18" cy="22" r="2" fill="#1b2538"/>
+                                <line x1="6" y1="68" x2="30" y2="68" stroke="url(#goldFoil)" stroke-width="1.4"/>
+                                <line x1="6" y1="72" x2="30" y2="72" stroke="url(#goldFoil)" stroke-width="0.9"/>
+                            </svg>
+                            <svg class="w-5 h-5 relative z-10 opacity-85" viewBox="0 0 24 24" fill="none">
+                                <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="url(#goldFoil)"/>
+                            </svg>
+                            <svg class="w-7 h-16 relative z-10 -scale-y-100" viewBox="0 0 36 80" fill="none" filter="url(#embossGold)">
+                                <path d="M18 4C14 14 8 18 18 28C28 18 22 14 18 4Z" fill="url(#goldFoil)"/>
+                                <path d="M18 28C8 24 4 32 10 38C14 42 18 36 18 36C18 36 22 42 26 38C32 32 28 24 18 28Z" stroke="url(#goldFoil)" stroke-width="1.3" fill="url(#goldFoil)" fill-opacity="0.25"/>
+                                <path d="M18 36L22 46L18 58L14 46Z" fill="url(#goldFoil)"/>
+                                <path d="M6 48C10 44 13 48 11 54M30 48C26 44 23 48 25 54" stroke="url(#goldFoil)" stroke-width="1.2" stroke-linecap="round"/>
+                                <circle cx="18" cy="22" r="2" fill="#1b2538"/>
+                                <line x1="6" y1="68" x2="30" y2="68" stroke="url(#goldFoil)" stroke-width="1.4"/>
+                                <line x1="6" y1="72" x2="30" y2="72" stroke="url(#goldFoil)" stroke-width="0.9"/>
+                            </svg>
+                        </div>
+
+                        <div class="absolute inset-y-3.5 left-[54px] right-3.5 border-[1.8px] border-[#e8c468] rounded-[2px] pointer-events-none shadow-[0_0_6px_rgba(0,0,0,0.45)]"></div>
+                        <div class="absolute inset-y-[19px] left-[59px] right-[19px] border border-[#f5e096]/65 rounded-[1px] pointer-events-none"></div>
+
+                        <svg class="absolute top-3.5 left-[54px] w-20 h-20 pointer-events-none" viewBox="0 0 88 88" fill="none" filter="url(#embossGold)">
+                            <path d="M2 86V12C2 6.477 6.477 2 12 2H86" stroke="url(#goldFoil)" stroke-width="2.2"/>
+                            <path d="M8 58C8 30 30 8 58 8" stroke="url(#goldFoil)" stroke-width="1.3"/>
+                            <path d="M12 12C22 10 30 16 34 26C24 28 14 22 12 12Z" fill="url(#goldFoil)"/>
+                            <path d="M12 12C10 22 16 30 26 34C28 24 22 14 12 12Z" fill="url(#goldFoil)" fill-opacity="0.7"/>
+                            <path d="M36 9C44 5 52 8 56 14C50 15 44 13 36 9Z" fill="url(#goldFoil)"/>
+                            <path d="M9 36C5 44 8 52 14 56C15 50 13 44 9 36Z" fill="url(#goldFoil)"/>
+                            <path d="M56 10C66 8 72 14 68 21C64 25 58 21 60 17" stroke="url(#goldFoil)" stroke-width="1.4" stroke-linecap="round"/>
+                            <path d="M10 56C8 66 14 72 21 68C25 64 21 58 17 60" stroke="url(#goldFoil)" stroke-width="1.4" stroke-linecap="round"/>
+                            <circle cx="15" cy="15" r="2.6" fill="#1b2538" stroke="#f5e096" stroke-width="1"/>
+                            <circle cx="38" cy="24" r="1.8" fill="url(#goldFoil)"/>
+                            <circle cx="24" cy="38" r="1.8" fill="url(#goldFoil)"/>
+                        </svg>
+                        <svg class="absolute top-3.5 right-3.5 w-20 h-20 pointer-events-none -scale-x-100" viewBox="0 0 88 88" fill="none" filter="url(#embossGold)">
+                            <path d="M2 86V12C2 6.477 6.477 2 12 2H86" stroke="url(#goldFoil)" stroke-width="2.2"/>
+                            <path d="M8 58C8 30 30 8 58 8" stroke="url(#goldFoil)" stroke-width="1.3"/>
+                            <path d="M12 12C22 10 30 16 34 26C24 28 14 22 12 12Z" fill="url(#goldFoil)"/>
+                            <path d="M12 12C10 22 16 30 26 34C28 24 22 14 12 12Z" fill="url(#goldFoil)" fill-opacity="0.7"/>
+                            <path d="M36 9C44 5 52 8 56 14C50 15 44 13 36 9Z" fill="url(#goldFoil)"/>
+                            <path d="M9 36C5 44 8 52 14 56C15 50 13 44 9 36Z" fill="url(#goldFoil)"/>
+                            <path d="M56 10C66 8 72 14 68 21C64 25 58 21 60 17" stroke="url(#goldFoil)" stroke-width="1.4" stroke-linecap="round"/>
+                            <path d="M10 56C8 66 14 72 21 68C25 64 21 58 17 60" stroke="url(#goldFoil)" stroke-width="1.4" stroke-linecap="round"/>
+                            <circle cx="15" cy="15" r="2.6" fill="#1b2538" stroke="#f5e096" stroke-width="1"/>
+                            <circle cx="38" cy="24" r="1.8" fill="url(#goldFoil)"/>
+                            <circle cx="24" cy="38" r="1.8" fill="url(#goldFoil)"/>
+                        </svg>
+                        <svg class="absolute bottom-3.5 left-[54px] w-20 h-20 pointer-events-none -scale-y-100" viewBox="0 0 88 88" fill="none" filter="url(#embossGold)">
+                            <path d="M2 86V12C2 6.477 6.477 2 12 2H86" stroke="url(#goldFoil)" stroke-width="2.2"/>
+                            <path d="M8 58C8 30 30 8 58 8" stroke="url(#goldFoil)" stroke-width="1.3"/>
+                            <path d="M12 12C22 10 30 16 34 26C24 28 14 22 12 12Z" fill="url(#goldFoil)"/>
+                            <path d="M12 12C10 22 16 30 26 34C28 24 22 14 12 12Z" fill="url(#goldFoil)" fill-opacity="0.7"/>
+                            <path d="M36 9C44 5 52 8 56 14C50 15 44 13 36 9Z" fill="url(#goldFoil)"/>
+                            <path d="M9 36C5 44 8 52 14 56C15 50 13 44 9 36Z" fill="url(#goldFoil)"/>
+                            <path d="M56 10C66 8 72 14 68 21C64 25 58 21 60 17" stroke="url(#goldFoil)" stroke-width="1.4" stroke-linecap="round"/>
+                            <path d="M10 56C8 66 14 72 21 68C25 64 21 58 17 60" stroke="url(#goldFoil)" stroke-width="1.4" stroke-linecap="round"/>
+                            <circle cx="15" cy="15" r="2.6" fill="#1b2538" stroke="#f5e096" stroke-width="1"/>
+                            <circle cx="38" cy="24" r="1.8" fill="url(#goldFoil)"/>
+                            <circle cx="24" cy="38" r="1.8" fill="url(#goldFoil)"/>
+                        </svg>
+                        <svg class="absolute bottom-3.5 right-3.5 w-20 h-20 pointer-events-none -scale-x-100 -scale-y-100" viewBox="0 0 88 88" fill="none" filter="url(#embossGold)">
+                            <path d="M2 86V12C2 6.477 6.477 2 12 2H86" stroke="url(#goldFoil)" stroke-width="2.2"/>
+                            <path d="M8 58C8 30 30 8 58 8" stroke="url(#goldFoil)" stroke-width="1.3"/>
+                            <path d="M12 12C22 10 30 16 34 26C24 28 14 22 12 12Z" fill="url(#goldFoil)"/>
+                            <path d="M12 12C10 22 16 30 26 34C28 24 22 14 12 12Z" fill="url(#goldFoil)" fill-opacity="0.7"/>
+                            <path d="M36 9C44 5 52 8 56 14C50 15 44 13 36 9Z" fill="url(#goldFoil)"/>
+                            <path d="M9 36C5 44 8 52 14 56C15 50 13 44 9 36Z" fill="url(#goldFoil)"/>
+                            <path d="M56 10C66 8 72 14 68 21C64 25 58 21 60 17" stroke="url(#goldFoil)" stroke-width="1.4" stroke-linecap="round"/>
+                            <path d="M10 56C8 66 14 72 21 68C25 64 21 58 17 60" stroke="url(#goldFoil)" stroke-width="1.4" stroke-linecap="round"/>
+                            <circle cx="15" cy="15" r="2.6" fill="#1b2538" stroke="#f5e096" stroke-width="1"/>
+                            <circle cx="38" cy="24" r="1.8" fill="url(#goldFoil)"/>
+                            <circle cx="24" cy="38" r="1.8" fill="url(#goldFoil)"/>
+                        </svg>
+
+                        <div class="absolute inset-0 pl-[50px] pr-4 flex flex-col items-center justify-center text-center">
+                            <div class="relative w-[248px] sm:w-[276px] h-[300px] sm:h-[328px] flex flex-col items-center justify-center">
+                                <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 280 330" fill="none" filter="url(#embossGold)">
+                                    <path d="M140 8C134 22 126 30 140 42C154 30 146 22 140 8Z" fill="url(#goldFoil)"/>
+                                    <path d="M140 42C122 38 110 24 102 36C110 46 124 48 140 42Z" fill="url(#goldFoil)" fill-opacity="0.9"/>
+                                    <path d="M140 42C158 38 170 24 178 36C170 46 156 48 140 42Z" fill="url(#goldFoil)" fill-opacity="0.9"/>
+                                    <path d="M84 52C98 46 112 52 120 44M196 52C182 46 168 52 160 44" stroke="url(#goldFoil)" stroke-width="1.3" stroke-linecap="round"/>
+                                    <circle cx="140" cy="165" r="102" stroke="url(#goldFoil)" stroke-width="1.8"/>
+                                    <circle cx="140" cy="165" r="95" stroke="url(#goldFoil)" stroke-width="0.9" stroke-dasharray="4 3"/>
+                                    <path d="M38 165C22 145 20 118 36 104C42 98 48 106 42 114" stroke="url(#goldFoil)" stroke-width="2" stroke-linecap="round"/>
+                                    <path d="M38 165C22 185 20 212 36 226C42 232 48 224 42 216" stroke="url(#goldFoil)" stroke-width="2" stroke-linecap="round"/>
+                                    <path d="M32 165C14 155 10 175 32 165Z" fill="url(#goldFoil)"/>
+                                    <path d="M242 165C258 145 260 118 244 104C238 98 232 106 238 114" stroke="url(#goldFoil)" stroke-width="2" stroke-linecap="round"/>
+                                    <path d="M242 165C258 185 260 212 244 226C238 232 232 224 238 216" stroke="url(#goldFoil)" stroke-width="2" stroke-linecap="round"/>
+                                    <path d="M248 165C266 155 270 175 248 165Z" fill="url(#goldFoil)"/>
+                                    <path d="M140 322C134 308 126 300 140 288C154 300 146 308 140 322Z" fill="url(#goldFoil)"/>
+                                    <path d="M140 288C122 292 110 306 102 294C110 284 124 282 140 288Z" fill="url(#goldFoil)" fill-opacity="0.9"/>
+                                    <path d="M140 288C158 292 170 306 178 294C170 284 156 282 140 288Z" fill="url(#goldFoil)" fill-opacity="0.9"/>
+                                    <path d="M84 278C98 284 112 278 120 286M196 278C182 284 168 278 160 286" stroke="url(#goldFoil)" stroke-width="1.3" stroke-linecap="round"/>
+                                </svg>
+                                <p class="font-cinzel text-[9.5px] tracking-[0.32em] text-[#f5e096]/80 uppercase mb-2 relative z-10">
+                                    Special Gift
+                                </p>
+                                <h1 id="displayCoverTitle" class="font-cinzel text-2xl sm:text-[28px] font-bold gold-foil-text leading-tight tracking-wide px-5 relative z-10">
+                                    🌙✨
+                                </h1>
+                                <div class="w-16 h-[1px] bg-gradient-to-r from-transparent via-[#f5e096] to-transparent my-3 relative z-10"></div>
+                                <p id="displayCoverSubtitle" class="font-serif italic text-xs sm:text-sm text-[#f5e096]/90 px-6 relative z-10">
+                                    For Someone Special
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- === SISI DALAM SAMPUL DEPAN (Halaman Kiri: Halaman 1) === -->
+                    <div class="cover-inner p-6 sm:p-8 flex flex-col justify-center relative">
+                        <div class="absolute inset-3.5 border border-[#d4af37]/45 rounded-sm pointer-events-none"></div>
+                        <div class="absolute inset-4.5 border border-[#d4af37]/25 rounded-sm pointer-events-none" style="inset: 19px;"></div>
+
+                        <div class="relative z-10 flex flex-col h-full justify-center px-2 sm:px-3">
+                            <p class="font-cinzel text-[10px] tracking-[0.28em] text-[#8f6c1a] uppercase text-center mb-2">
+                                Spesial Gift For U
+                            </p>
+                            <h2 id="displayRecipient" class="font-serif font-bold text-2xl sm:text-[26px] text-[#1b2538] text-center leading-snug">
+                                My Fav Person
+                            </h2>
+
+                            <div class="flex items-center justify-center gap-2 my-4">
+                                <div class="h-[1px] w-12 bg-gradient-to-r from-transparent to-[#d4af37]"></div>
+                                <svg class="w-3.5 h-3.5 text-[#c59b2d]" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"/>
+                                </svg>
+                                <div class="h-[1px] w-12 bg-gradient-to-l from-transparent to-[#d4af37]"></div>
+                            </div>
+
+                            <p id="displayMessage" class="font-serif text-sm sm:text-[15px] text-[#2c313b] leading-relaxed text-center">
+                                Kehadiran, dukungan, dan setiap kebaikan yang telah kamu berikan begitu berarti bagiku. Terima kasih telah meluangkan waktu dan menjadi bagian dari cerita indah ini. Semoga kebahagiaan dan keberkahan selalu menyertai setiap langkahmu.
+                            </p>
+                        </div>
+                        <span class="page-number">1</span>
+                    </div>
+                </div>
+
+                <!-- 3. PENGAIT SABUK & GEMBOK EMAS INTERAKTIF -->
+                <div id="claspStrap" class="clasp-strap flex items-center justify-end pr-2">
+                    <div class="w-3 h-3 rounded-full border border-[#f5e096] bg-[#9c7419]"></div>
+                </div>
+
+                <button id="padlockBtn" class="padlock-btn padlock-pulse focus:outline-none" aria-label="Klik gembok emas untuk membuka buku" title="Klik untuk membuka gembok">
+                    <svg width="68" height="86" viewBox="0 0 68 86" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <g class="padlock-shackle">
+                            <path d="M18 36V22C18 13.1634 25.1634 6 34 6C42.8366 6 50 13.1634 50 22V36" stroke="url(#padlockMetal)" stroke-width="8" stroke-linecap="round"/>
+                            <path d="M18 36V22C18 13.1634 25.1634 6 34 6C42.8366 6 50 13.1634 50 22V36" stroke="#fff8d6" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+                        </g>
+                        <rect x="6" y="34" width="56" height="46" rx="10" fill="url(#padlockMetal)" stroke="#6e4e08" stroke-width="1.5"/>
+                        <rect x="10" y="38" width="48" height="38" rx="7" fill="none" stroke="#fff8d6" stroke-opacity="0.45" stroke-width="1"/>
+                        <line x1="12" y1="45" x2="56" y2="45" stroke="#87610f" stroke-opacity="0.45" stroke-width="1"/>
+                        <line x1="12" y1="69" x2="56" y2="69" stroke="#87610f" stroke-opacity="0.45" stroke-width="1"/>
+                        <circle cx="34" cy="53" r="5.5" fill="#181205"/>
+                        <path d="M31.5 55L29.5 65H38.5L36.5 55H31.5Z" fill="#181205"/>
+                    </svg>
+                </button>
+
+            </div>
+        </div>
+
+        <!-- Kontrol di Bawah Buku (Hanya tampil saat buku terbuka) -->
+        <div id="controlsAfterOpen" class="mt-6 flex flex-wrap items-center justify-center gap-3 opacity-0 pointer-events-none transition-all duration-500 translate-y-2 z-20">
+            <button id="btnPrevPage" class="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1b2538]/90 text-[#f5e096] border border-[#d4af37]/50 hover:bg-[#24324c] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-xs font-cinzel tracking-wider shadow-lg backdrop-blur-md" disabled>
+                <span>← Sebelumnya</span>
+            </button>
+
+            <span id="spreadIndicator" class="font-cinzel text-[11px] tracking-[0.18em] text-[#f5e096]/90 px-3">
+                Hal. 1–2 / 14
+            </span>
+
+            <button id="btnNextPage" class="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1b2538]/90 text-[#f5e096] border border-[#d4af37]/50 hover:bg-[#24324c] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-xs font-cinzel tracking-wider shadow-lg backdrop-blur-md">
+                <span>Berikutnya →</span>
+            </button>
+
+            <button id="btnCloseBook" class="flex items-center gap-2 px-5 py-2 rounded-full bg-[#1b2538]/90 text-[#f5e096] border border-[#d4af37]/65 hover:bg-[#24324c] transition-all text-xs font-cinzel tracking-wider shadow-lg backdrop-blur-md">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-[#e8c468]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <span>Tutup & Kunci Kembali</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- MODAL PERTANYAAN GEMBOK -->
+    <div id="questionModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="modalBox" class="w-full max-w-md rounded-2xl p-6 sm:p-8 relative border border-[#e8c468]/60 shadow-2xl transform scale-95 transition-transform duration-300" style="background: linear-gradient(155deg, #1f2b42 0%, #111824 100%);">
+            <button id="btnCloseModal" class="absolute top-4 right-4 p-1.5 rounded-full text-amber-200/60 hover:text-amber-100 hover:bg-white/10 transition-colors" aria-label="Tutup">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <div class="text-center mb-6">
+                <div class="w-12 h-12 rounded-full bg-amber-400/10 border border-[#e8c468]/50 flex items-center justify-center mx-auto mb-3 text-[#f5e096]">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                </div>
+                <h3 class="font-cinzel text-xl font-semibold gold-foil-text tracking-wide">Kunci Rahasia</h3>
+                <p id="displayQuestion" class="font-serif text-base sm:text-lg text-amber-50/95 mt-2.5 leading-relaxed">
+                    Panggilan yang sering kamu pake buat manggil aku??
+                </p>
+
+                <div class="mt-3">
+                    <button type="button" id="btnToggleHint" class="text-[11px] font-medium text-[#f5e096]/75 hover:text-[#f5e096] underline underline-offset-4 transition-colors">
+                        Butuh petunjuk? Klik di sini
+                    </button>
+                    <p id="displayHint" class="hidden text-xs text-amber-200/80 italic mt-1.5">
+                        Panggilan kalau dichat
+                    </p>
+                </div>
+            </div>
+
+            <form id="unlockForm" class="space-y-4">
+                <input type="text" id="answerInput" placeholder="Ketik jawaban singkatmu..." autocomplete="off" class="w-full px-4 py-3 rounded-xl bg-slate-950/60 border border-[#e8c468]/45 text-amber-50 placeholder-amber-200/35 text-sm text-center focus:outline-none focus:ring-2 focus:ring-[#f5e096]/50 focus:border-[#f5e096] transition-all">
+                
+                <p id="errorMessage" class="text-xs text-rose-300 text-center hidden">
+                    Hmm, lhoyaa kok salahh????. Ulangin yang bener cobaa!
+                </p>
+
+                <button type="submit" class="w-full py-3 rounded-xl font-cinzel font-semibold text-sm tracking-wider text-[#141c2b] shadow-lg hover:brightness-110 active:scale-[0.98] transition-all" style="background: linear-gradient(135deg, #f5e096 0%, #e8c468 55%, #b88a22 100%);">
+                    Buka Gembok
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL LIGHTBOX ZOOM FOTO POLAROID -->
+    <div id="photoLightbox" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-300" aria-hidden="true">
+        <div class="relative flex flex-col items-center">
+            <!-- Tombol Tutup Lightbox -->
+            <button id="btnCloseLightbox" type="button" class="absolute -top-4 -right-4 sm:-top-5 sm:-right-5 z-20 w-10 h-10 rounded-full bg-[#1b2538] border border-[#e8c468]/70 text-[#f5e096] hover:bg-[#2a3954] flex items-center justify-center shadow-xl transition-transform hover:scale-105" aria-label="Tutup pratinjau foto">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <div id="lightboxCard" class="lightbox-polaroid relative">
+                <div class="polaroid-tape" style="width: 72px; height: 20px; top: -11px;"></div>
+                <div id="lightboxPhotoArea" class="lightbox-photo-area"></div>
+                <p id="lightboxCaption" class="mt-4 font-serif italic text-sm sm:text-base text-[#3b352c] text-center min-h-[22px]"></p>
+            </div>
+            <p class="mt-4 font-cinzel text-[10px] tracking-[0.22em] text-[#f5e096]/65 uppercase">
+                Klik di luar foto atau tekan Esc untuk menutup
+            </p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const bookWrapper = document.getElementById('bookWrapper');
+            const padlockBtn = document.getElementById('padlockBtn');
+            const claspStrap = document.getElementById('claspStrap');
+            const topHint = document.getElementById('topHint');
+            const controlsAfterOpen = document.getElementById('controlsAfterOpen');
+            const btnCloseBook = document.getElementById('btnCloseBook');
+
+            // === Penyesuaian Skala Otomatis agar Kompatibel di Semua Ukuran Layar (HP, Tablet, Laptop, Desktop) ===
+            function updateBookScale() {
+                const isDesktop = window.innerWidth >= 768;
+                const pageW = isDesktop ? 390 : 330;
+                const pageH = isDesktop ? 530 : 465;
+                const spreadW = isBookOpen ? pageW * 2 + 44 : pageW + 52;
+                const availW = Math.max(240, window.innerWidth - 24);
+                const availH = Math.max(300, window.innerHeight - (isBookOpen ? 190 : 150));
+
+                const scaleW = availW / spreadW;
+                const scaleH = availH / pageH;
+                const scale = Math.min(1, scaleW, scaleH);
+
+                document.documentElement.style.setProperty('--book-scale', scale.toFixed(4));
+            }
+
+            window.addEventListener('resize', updateBookScale);
+            window.addEventListener('orientationchange', () => setTimeout(updateBookScale, 150));
+
+            function setControlsVisible(visible) {
+                if (visible) {
+                    controlsAfterOpen.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+                    controlsAfterOpen.classList.add('opacity-100', 'pointer-events-auto', 'translate-y-0');
+                } else {
+                    controlsAfterOpen.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+                    controlsAfterOpen.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
+                }
+            }
+
+            const questionModal = document.getElementById('questionModal');
+            const modalBox = document.getElementById('modalBox');
+            const btnCloseModal = document.getElementById('btnCloseModal');
+            const unlockForm = document.getElementById('unlockForm');
+            const answerInput = document.getElementById('answerInput');
+            const errorMessage = document.getElementById('errorMessage');
+            const btnToggleHint = document.getElementById('btnToggleHint');
+            const displayHint = document.getElementById('displayHint');
+
+            const photoLightbox = document.getElementById('photoLightbox');
+            const btnCloseLightbox = document.getElementById('btnCloseLightbox');
+            const lightboxPhotoArea = document.getElementById('lightboxPhotoArea');
+            const lightboxCaption = document.getElementById('lightboxCaption');
+
+            const btnPrint = document.getElementById('btnPrint');
+            const btnFullscreen = document.getElementById('btnFullscreen');
+            const btnSoundToggle = document.getElementById('btnSoundToggle');
+            const iconSoundOn = document.getElementById('iconSoundOn');
+            const iconSoundOff = document.getElementById('iconSoundOff');
+            const soundLabel = document.getElementById('soundLabel');
+
+            let soundEnabled = true;
+            let isBookOpen = false;
+            let correctAnswers = ['Ameng', 'ameng', 'cimeng', 'sayang'];
+
+            const bgMusic = document.getElementById('bgMusic');
+
+            // =====================================================================
+            // KONFIGURASI UTAMA (HANYA BISA DIUBAH DARI KODE INI)
+            // Isi surat, catatan halaman, caption, foto, dan musik lokal
+            // =====================================================================
+            const BOOK_CONFIG = {
+                // Path / nama file audio lokal (letakkan file .mp3 / .wav satu folder dengan file HTML ini)
+                musicSrc: 'instrumen.mp3',
+                musicVolume: 0.65,
+                coverTitle: '🌙✨',
+                coverSubtitle: 'For Someone Special',
+                recipient: 'My Fav Person🤍',
+                message: 'Haii Dapoyy, kamu apa kabarr?? kuharap si kamu baik-baik aja yaa, btw keknya setelah pertemuan terakhir kita kemaren sebelum balik, kita uda jarang ngobrol panjang lagi ga sii... jujur kangen tapii ya gimana kondisinya ga memungkinkan deh... sebenernya aku iseng aja sii pengen bikinin ini buat kamu sebagai kenang-kenangan dari aku hehee, semoga kamu suka yaa. Selamat membacaa...',
+                quote: '"Setiap orang hadir dalam hidup kita dengan tujuannya masing-masing, ada yang akan menetap namun aja juga yang datang hanya untuk singgah. Dan aku selalu berdoa semoga kamu bukan salah satu dari yang hanya singgah untuk sementara. "',
+                sender: 'Amengg',
+                date: '31 Desember 2026',
+                lock: {
+                    question: 'Panggilan yang sering kamu pake buat manggil aku??',
+                    hint: 'Panggilan kalau dichat',
+                    answers: ['Ameng', 'ameng', 'cimeng',]
+                },
+                // Catatan per halaman (kunci = nomor halaman 2..14)
+                pageNotes: {
+                   
+                    3: 'Jujur kalo diinget inget lucu juga yaa, perjalanan kisah ku sama kamu berawal dari pemilihan pengurus kelas dan aku kasian ngeliat kamu yang super sibuk itu harus ngurusin anak-anak TI C yang sangat luar biasa kompaknya. Tapi siapa sangka dari yang awalnya kamu ga pernah tau kalo aku hidup di dunia ini dan ada disekitarmu, sampe jadi sedeket itu sampe-sampe dibilang sepaket "kalo ada daffa pasti ada amel".',
+                    4: 'Awalnya kupikir aku ga akan nyambung sama kamu, ya secara kan kamu tu keliatannya anak baik, pendiem, suka menyendiri, jarang nimbrung sama yang lain dan masi banyak lagi. Berbanding terbalik banget sama aku yang galak, ga bisa diem, cerewet, suka rame sendiri kalo di kelas tapi anehnya ternyata justru kamu sekarang orang yang paling deket sama aku, mulai dari ngobrol panjang lebar, chating tiap hari, vidcall berjam-jam, bahkan sampe nongkrong di danau berdua malem-malem... aku sendiripun ga nyangka kek kok bisa siii???',
+                    5: 'Setelah kita banyak ngobrol ternyata aku menemukan sisi lain dari seorang daffa, kamu tu ternyata receh bangett,ga bisa diem, bandel, bawel + banyak mau, dan yang jelas kadang kalo sama aku jadi kek anak TK hadehhh (gapapa aku suka kok). Tapi dibalik itu semua kamu tu seseorang yang pengertian, penyanyang, sabar, punya tekad dan semangat yang luar biasa (jujur aku kagum sii) dan masi banyak lagii. Overall kamu tu sebenernya tipe aku bangett tapi sangat disayangkan, aku ketemu kamu dalam kondisi kamu sudah sama yang lain :) ',
+                    6: 'Ada satu ucapanmu yang sampe hari ini masih nempel di pikiranku. Waktu itu aku cerita kalo aku ngerasa di Surabaya yang sesibuk dan seramai ini aku selalu ngerasa sendiri ngga punya siapa-siapa, ga ada yang bisa kuandelin aku harus bisa apa-apa sendiri. Tapi kamu bilang sama aku "sekarang kamu ngga sendiri lagi dan ada kok orang yang bisa kamu andelin" aku inget kamu bilang itu malem-malem di danau waktu nganterin aku balik abis LKMM. Mungkin kalimat itu terdengar sederhana, tapi bagiku artinya nggak sesederhana itu. ',
+                    7: 'Bohong rasanya kalau setelah semua yang terjadi aku bilang ga ada perasaan samsek ke kamu, yaa tanpa aku sadari aku yang awalnya biasa aja, yang awalnya nganggep itu cuman bercanda ternyata lama-lama baper juga, apalagi kamu juga pernah bilang kalau kamu juga pernah berharap sama aku. Dari situ aku sempat punya harapan dan keinginan buat sama kamu tapi fakta dan keadaan bikin aku sadar kalo itu sulit atau bahkan ga mungkin. Tapi itu nggak menghilangkan perasaanku ke kamu, perasaanku tetep sama dan ga berkurang sedikitpun sampai detik ini.',
+                    
+                    9: 'Aku akan tetep sayang sama kamu, tapi mungkin kali ini caranya beda kalau beberapa waktu lalu aku pengan kita sama-sama terus, sekarang aku milih untuk mengiklaskan harapanku, membebaskan dan membiarkan kamu bahagia dengan pilihanmu, karena melihat kamu dalam kondisi baik-baik saja, bahagia, dan terus tumbuh jadi pribadi yang jauh lebih baik setiap harinya itu sudah lebih dari cukup buat aku. Keputusan ini aku buat karena aku gamau perasaanku ini nantinya justru membebani kamu atau bahkan menghalangi kamu.',
+                    10: 'Malam ini tanggal 31 Desember 2026, malam terakhir di tahun 2026, tapi sebelum tahun ini berakhir aku cuman mau bilang seneng bisa punya kesempatan untuk mengenal kamu. Terima kasih sudah hadir dan jadi salah satu bagian dari perjalanan hidupku tahun ini. Mungkin kita nggak selalu punya banyak waktu untuk terus bersama, mungkin juga kita nggak setiap hari saling bertukar kabar, tapi percayalah mengenalmu adalah salah satu hal sederhana yang cukup membuat tahun ini terasa lebih berwarna.',
+                    11: 'Aku nggak tau, tahun depan kita masih akan sedekat ini atau justru jadi dua orang yang hanya saling tau kabar dari kejauhan. Tapi apapun yang terjadi nanti, aku harap hal-hal baik selalu menyertaimu. Semoga semua yang sedang kamu perjuangkan bisa menemukan jalannya. Dan jika suatu hari nanti kita nggak lagi banyak berbicara, setidaknya aku pernah mengenal seseorang sepertimu. Terima kasih sudah jadi bagian dari ceritaku tahun ini, senang pernah mengenalmu. Dan semoga, kita masih punya banyak cerita di tahun yang akan datang.',
+                    12: '',
+                    13: '',
+                    14: ''
+                },
+                // Foto & caption polaroid berurutan (indeks 0..23 sesuai urutan bingkai di HTML)
+                photos: [
+    // === Halaman 12 (Kolase Kenangan I - 4 foto) ===
+    { src: 'foto9.jpeg', alt: 'Foto Hal 12 Atas', caption: 'Hasil akal-akalannya dapitoy ama air ni' },        // indeks 0
+    { src: 'foto11.jpeg', alt: 'Foto Hal 12 Kiri', caption: 'Kopken waktu itu' },              // indeks 1
+    { src: 'foto18.jpeg', alt: 'Foto Hal 12 Kanan', caption: 'No face no case ceritanya' },            // indeks 2
+    { src: 'foto27.jpeg', alt: 'Foto Hal 12 Bawah', caption: 'Ada yang minta ditemenin take video nihh' },      // indeks 3
+
+    // === Halaman 13 (Kolase Kenangan II - 5 foto) ===
+    { src: 'foto23.jpeg', alt: 'Foto Hal 13 - 1', caption: 'Dan yapp keciduk part sekian' },           // indeks 4
+    { src: 'foto19.jpeg', alt: 'Foto Hal 13 - 2', caption: 'Warung Mie Ayam' },           // indeks 5
+    { src: 'foto10.jpeg', alt: 'Foto Hal 13 Tengah', caption: 'When yahhh....' },         // indeks 6
+    { src: 'foto28.jpeg', alt: 'Foto Hal 13 - 4', caption: 'Tempat nongkrong andalan' },           // indeks 7
+    { src: 'foto26.jpeg', alt: 'Foto Hal 13 - 5', caption: 'Lagi ngetawain apa si tuh berdua' },           // indeks 8
+
+    // === Halaman 10 (Doa & Harapan - 2 foto) ===
+    { src: 'foto16.jpeg', alt: 'Foto Hal 10 Kiri', caption: '"Kalo ularnya kesini kita lari yaa"' },            // indeks 9
+    { src: 'foto17.jpeg', alt: 'Foto Hal 10 Kanan', caption: 'Anak TK yang hobi naik pembatas danau' },           // indeks 10
+
+    // === Halaman 11 (Catatan Terakhir - 1 foto) ===
+    { src: 'foto8.jpeg', alt: 'Foto Hal 11', caption: 'Ceilah afinitas elit, kepastian sulit' },          // indeks 11
+
+    // === Halaman 8 (Tawa Bersama - 3 foto) ===
+    { src: 'foto25.jpeg', alt: 'Foto Hal 8 Atas', caption: 'Jujur ini gemesss bangett sii' },           // indeks 12
+    { src: 'foto2.jpeg', alt: 'Foto Hal 8 Kiri', caption: 'Best Pictures ini mahh, gatau suka aja liatnya' },           // indeks 13
+    { src: 'foto13.jpeg', alt: 'Foto Hal 8 Kanan', caption: 'Suka banget ngacak-ngacak rambut dah' },          // indeks 14
+
+    // === Halaman 9 (Jejak Langkah - 2 foto) ===
+    { src: 'foto20.jpeg', alt: 'Foto Hal 9 Kiri', caption: 'Tomoro dan Tugas yang gada habisnya' },           // indeks 15
+    { src: 'foto22.jpeg', alt: 'Foto Hal 9 Kanan', caption: 'Nempel mulu ni anak berdua' },          // indeks 16
+
+    // === Halaman 6 (Lembar Terima Kasih - 1 foto) ===
+    { src: 'foto24.jpeg', alt: 'Foto Hal 6', caption: 'Foto sepatu yang selalu bikin salah paham yang liat' },// indeks 17
+
+    // === Halaman 7 (Potret Bahagia - 2 foto) ===
+    { src: 'foto14.jpeg', alt: 'Foto Hal 7 Kiri', caption: 'Study date ceritanya wkwkw.. whennyahh' },        // indeks 18
+    { src: 'foto15.jpeg', alt: 'Foto Hal 7 Kanan', caption: 'Mas-Mas TI Kesayangan' },       // indeks 19
+
+    // === Halaman 4 (Kenangan Indah - 2 foto) ===
+    { src: 'foto6.jpeg', alt: 'Foto Hal 4 Kiri', caption: 'Ga kurang lama tuh klo vidcall' },        // indeks 20
+    { src: 'foto7.jpeg', alt: 'Foto Hal 4 Kanan', caption: 'Chat yang selalu bikin aku nangis kalo dibaca ulang' },       // indeks 21
+
+    // === Halaman 5 (Momen Spesial - 1 foto) ===
+    { src: 'foto21.jpeg', alt: 'Foto Hal 5', caption: 'Gacorr abiss, congrattss buat Runner Up 2 MMFT' },     // indeks 22
+
+    // === Halaman 2 (Galeri Polaroid - 3 foto) ===
+    { src: 'foto3.jpeg', alt: 'Foto Hal 2 Atas', caption: '20/11/26' },  // indeks 23
+    { src: 'foto1.jpeg', alt: 'Foto Hal 2 Kiri', caption: '23/09/26' },           // indeks 24
+    { src: 'foto12.jpeg', alt: 'Foto Hal 2 Kanan', caption: '05/12/26' },          // indeks 25
+
+    // === Halaman 3 (Cerita Kita - 2 foto) ===
+    { src: 'foto4.jpeg', alt: 'Foto Hal 3 Kiri', caption: 'Yang keciduk main game berdua di pojokan' },           // indeks 26
+    { src: 'foto5.jpeg', alt: 'Foto Hal 3 Kanan', caption: 'Ciee abis uts imk trus pulangnya gandengan nihh' },          // indeks 27
+]
+                
+            };
+
+            function applyBookConfig() {
+                const setText = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el && typeof val === 'string') el.textContent = val;
+                };
+                const coverTitleEl = document.getElementById('displayCoverTitle');
+                if (coverTitleEl) coverTitleEl.innerHTML = (BOOK_CONFIG.coverTitle || '').replace(/\n/g, '<br>');
+                setText('displayCoverSubtitle', BOOK_CONFIG.coverSubtitle);
+                setText('displayRecipient', BOOK_CONFIG.recipient);
+                setText('displayMessage', BOOK_CONFIG.message);
+                setText('displayQuote', BOOK_CONFIG.quote);
+                setText('displaySender', BOOK_CONFIG.sender);
+                setText('displayDate', BOOK_CONFIG.date);
+                setText('displayQuestion', BOOK_CONFIG.lock?.question);
+                setText('displayHint', BOOK_CONFIG.lock?.hint);
+
+                if (Array.isArray(BOOK_CONFIG.lock?.answers) && BOOK_CONFIG.lock.answers.length > 0) {
+                    correctAnswers = BOOK_CONFIG.lock.answers.map(s => String(s).trim()).filter(Boolean);
+                }
+
+                // Terapkan catatan per halaman
+                document.querySelectorAll('.page-note').forEach(noteEl => {
+                    const container = noteEl.closest('.sheet-face, .book-base');
+                    const pageNum = container?.querySelector('.page-number')?.textContent?.trim();
+                    if (pageNum && Object.prototype.hasOwnProperty.call(BOOK_CONFIG.pageNotes || {}, pageNum)) {
+                        noteEl.textContent = BOOK_CONFIG.pageNotes[pageNum] || '';
+                    }
+                });
+
+                // Terapkan foto & caption polaroid dari kode saja
+                const cards = document.querySelectorAll('.polaroid-card');
+                cards.forEach((card, idx) => {
+                    const cfg = (BOOK_CONFIG.photos || [])[idx];
+                    const photoBox = card.querySelector('.polaroid-photo');
+                    const captionEl = card.querySelector('.polaroid-caption');
+                    if (cfg && photoBox && cfg.src) {
+                        const safeSrc = String(cfg.src).replace(/"/g, '&quot;');
+                        const safeAlt = String(cfg.alt || `Foto kenangan ${idx + 1}`).replace(/"/g, '&quot;');
+                        photoBox.innerHTML = `<img src="${safeSrc}" alt="${safeAlt}" loading="lazy">`;
+                    }
+                    if (cfg && captionEl && typeof cfg.caption === 'string') {
+                        captionEl.textContent = cfg.caption;
+                    }
+                });
+
+                // Terapkan sumber & volume audio latar lokal
+                if (bgMusic && BOOK_CONFIG.musicSrc) {
+                    bgMusic.src = BOOK_CONFIG.musicSrc;
+                    bgMusic.volume = typeof BOOK_CONFIG.musicVolume === 'number'
+                        ? Math.min(1, Math.max(0, BOOK_CONFIG.musicVolume))
+                        : 0.65;
+                    bgMusic.loop = true;
+                }
+            }
+
+            function startBgMusic() {
+                if (!bgMusic || !bgMusic.src || !soundEnabled) return;
+                try {
+                    const playPromise = bgMusic.play();
+                    if (playPromise !== undefined) {
+                        playPromise.catch(() => {});
+                    }
+                } catch (_) {}
+            }
+
+            function stopBgMusic() {
+                if (!bgMusic) return;
+                try {
+                    bgMusic.pause();
+                    bgMusic.currentTime = 0;
+                } catch (_) {}
+            }
+
+            // === Lightbox Zoom Foto Polaroid ===
+            function openLightbox(card) {
+                const photoBox = card.querySelector('.polaroid-photo');
+                const captionEl = card.querySelector('.polaroid-caption');
+                if (!photoBox) return;
+
+                const img = photoBox.querySelector('img');
+                if (img) {
+                    lightboxPhotoArea.innerHTML = `<img src="${img.src}" alt="${img.alt || 'Foto kenangan'}">`;
+                } else {
+                    const placeholderText = photoBox.textContent.trim() || 'Foto Kenangan';
+                    lightboxPhotoArea.innerHTML = `<span class="font-serif italic text-base opacity-80 px-6">${placeholderText}</span>`;
+                }
+
+                const captionText = captionEl?.textContent?.trim() || captionEl?.getAttribute('data-placeholder') || '';
+                lightboxCaption.textContent = captionText;
+
+                photoLightbox.classList.remove('opacity-0', 'pointer-events-none');
+                photoLightbox.classList.add('is-visible');
+                photoLightbox.setAttribute('aria-hidden', 'false');
+            }
+
+            function closeLightbox() {
+                photoLightbox.classList.add('opacity-0', 'pointer-events-none');
+                photoLightbox.classList.remove('is-visible');
+                photoLightbox.setAttribute('aria-hidden', 'true');
+            }
+
+            document.querySelectorAll('.polaroid-card').forEach(card => {
+                card.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openLightbox(card);
+                });
+            });
+
+            btnCloseLightbox.addEventListener('click', closeLightbox);
+            photoLightbox.addEventListener('click', (e) => {
+                if (e.target === photoLightbox) closeLightbox();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && photoLightbox.classList.contains('is-visible')) {
+                    closeLightbox();
+                }
+            });
+
+            let audioCtx = null;
+            function ensureAudioContext() {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return null;
+                if (!audioCtx) {
+                    audioCtx = new AudioCtx();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+                return audioCtx;
+            }
+
+            function playUnlockSound() {
+                if (!soundEnabled) return;
+                const ctxAudio = ensureAudioContext();
+                if (!ctxAudio) return;
+                const now = ctxAudio.currentTime;
+
+                const osc = ctxAudio.createOscillator();
+                const gain = ctxAudio.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(620, now);
+                osc.frequency.exponentialRampToValueAtTime(150, now + 0.08);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.connect(gain);
+                gain.connect(ctxAudio.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+
+                [880, 1174.66, 1567.98].forEach((freq, i) => {
+                    const chime = ctxAudio.createOscillator();
+                    const chimeGain = ctxAudio.createGain();
+                    chime.type = 'sine';
+                    chime.frequency.setValueAtTime(freq, now + 0.09 + i * 0.08);
+                    chimeGain.gain.setValueAtTime(0.001, now + 0.09 + i * 0.08);
+                    chimeGain.gain.exponentialRampToValueAtTime(0.09, now + 0.14 + i * 0.08);
+                    chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.95 + i * 0.08);
+                    chime.connect(chimeGain);
+                    chimeGain.connect(ctxAudio.destination);
+                    chime.start(now + 0.09 + i * 0.08);
+                    chime.stop(now + 1.05 + i * 0.08);
+                });
+            }
+
+            function playPageFlipSound() {
+                if (!soundEnabled) return;
+                try {
+                    const ctxAudio = ensureAudioContext();
+                    if (!ctxAudio) return;
+                    const now = ctxAudio.currentTime;
+                    const bufferSize = Math.floor(ctxAudio.sampleRate * 0.14);
+                    const buffer = ctxAudio.createBuffer(1, bufferSize, ctxAudio.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        const env = Math.sin((i / bufferSize) * Math.PI);
+                        data[i] = (Math.random() * 2 - 1) * env * 0.16;
+                    }
+                    const noise = ctxAudio.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = ctxAudio.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(1400, now);
+                    filter.Q.setValueAtTime(0.7, now);
+
+                    const gain = ctxAudio.createGain();
+                    gain.gain.setValueAtTime(0.35, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctxAudio.destination);
+                    noise.start(now);
+                } catch (_) {}
+            }
+
+            btnSoundToggle.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                iconSoundOn.classList.toggle('hidden', !soundEnabled);
+                iconSoundOff.classList.toggle('hidden', soundEnabled);
+                soundLabel.textContent = soundEnabled ? 'Suara Aktif' : 'Suara Mati';
+
+                if (bgMusic && bgMusic.src) {
+                    if (soundEnabled && isBookOpen) {
+                        bgMusic.play().catch(() => {});
+                    } else {
+                        bgMusic.pause();
+                    }
+                }
+            });
+
+            btnPrint.addEventListener('click', () => window.print());
+            btnFullscreen.addEventListener('click', () => {
+                const docEl = document.documentElement;
+                const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+                if (!fsEl) {
+                    if (docEl.requestFullscreen) docEl.requestFullscreen().catch(() => {});
+                    else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
+                    else if (docEl.msRequestFullscreen) docEl.msRequestFullscreen();
+                } else {
+                    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                    else if (document.msExitFullscreen) document.msExitFullscreen();
+                }
+            });
+
+            const canvas = document.getElementById('goldCanvas');
+            const ctx = canvas.getContext('2d');
+            const ambientDust = [];
+            const bursts = [];
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            for (let i = 0; i < 48; i++) {
+                ambientDust.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    r: Math.random() * 1.9 + 0.5,
+                    vx: (Math.random() - 0.5) * 0.22,
+                    vy: -(Math.random() * 0.32 + 0.1),
+                    alpha: Math.random() * 0.55 + 0.2,
+                    pulse: Math.random() * Math.PI * 2
+                });
+            }
+
+            function triggerSparkleBurst(cx, cy, count = 52) {
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = Math.random() * 4.5 + 1.5;
+                    bursts.push({
+                        x: cx,
+                        y: cy,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 1,
+                        r: Math.random() * 2.8 + 1,
+                        alpha: 1,
+                        decay: Math.random() * 0.018 + 0.014,
+                        color: Math.random() > 0.4 ? '#f5e096' : '#d4af37'
+                    });
+                }
+            }
+
+            function animateCanvas() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                ambientDust.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.pulse += 0.025;
+                    if (p.y < -10) {
+                        p.y = canvas.height + 10;
+                        p.x = Math.random() * canvas.width;
+                    }
+                    const glow = p.alpha * (0.6 + 0.4 * Math.sin(p.pulse));
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(245, 224, 150, ${glow})`;
+                    ctx.fill();
+                });
+
+                for (let i = bursts.length - 1; i >= 0; i--) {
+                    const b = bursts[i];
+                    b.x += b.vx;
+                    b.y += b.vy;
+                    b.vy += 0.055;
+                    b.alpha -= b.decay;
+                    if (b.alpha <= 0) {
+                        bursts.splice(i, 1);
+                        continue;
+                    }
+                    ctx.save();
+                    ctx.globalAlpha = b.alpha;
+                    ctx.fillStyle = b.color;
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                requestAnimationFrame(animateCanvas);
+            }
+            animateCanvas();
+
+            function openQuestionModal() {
+                if (isBookOpen) return;
+                errorMessage.classList.add('hidden');
+                displayHint.classList.add('hidden');
+                answerInput.value = '';
+                questionModal.classList.remove('opacity-0', 'pointer-events-none');
+                modalBox.classList.remove('scale-95');
+                setTimeout(() => answerInput.focus(), 180);
+            }
+
+            function closeQuestionModal() {
+                questionModal.classList.add('opacity-0', 'pointer-events-none');
+                modalBox.classList.add('scale-95');
+            }
+
+            padlockBtn.addEventListener('click', openQuestionModal);
+            btnCloseModal.addEventListener('click', closeQuestionModal);
+            questionModal.addEventListener('click', (e) => {
+                if (e.target === questionModal) closeQuestionModal();
+            });
+            btnToggleHint.addEventListener('click', () => {
+                displayHint.classList.toggle('hidden');
+            });
+
+            unlockForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const userAnswer = answerInput.value.trim().toLowerCase();
+                const isCorrect = correctAnswers.some(ans => ans.trim().toLowerCase() === userAnswer && userAnswer !== '');
+
+                if (!isCorrect) {
+                    errorMessage.classList.remove('hidden');
+                    modalBox.classList.remove('animate-shake');
+                    void modalBox.offsetWidth;
+                    modalBox.classList.add('animate-shake');
+                    return;
+                }
+
+                closeQuestionModal();
+                playUnlockSound();
+                startBgMusic();
+
+                padlockBtn.classList.remove('padlock-pulse');
+                padlockBtn.classList.add('is-unlocking');
+                const rect = padlockBtn.getBoundingClientRect();
+                triggerSparkleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 55);
+
+                setTimeout(() => {
+                    claspStrap.classList.add('is-released');
+                    padlockBtn.classList.add('is-fallen');
+                }, 520);
+
+                setTimeout(() => {
+                    isBookOpen = true;
+                    updateBookScale();
+                    bookWrapper.classList.add('is-open');
+                    topHint.classList.add('opacity-0');
+                    setControlsVisible(true);
+                }, 860);
+            });
+
+            // === Navigasi Lembaran Halaman (Solid 3D Stack, Tanpa Hilang/Kosong) ===
+            const sheets = [
+                document.getElementById('sheet1'),
+                document.getElementById('sheet2'),
+                document.getElementById('sheet3'),
+                document.getElementById('sheet4'),
+                document.getElementById('sheet5'),
+                document.getElementById('sheet6'),
+            ];
+            const totalSpreads = sheets.length; // 0..6 -> Hal. 1-2 s/d 13-14
+            const totalPages = (totalSpreads + 1) * 2; // 14
+            const btnPrevPage = document.getElementById('btnPrevPage');
+            const btnNextPage = document.getElementById('btnNextPage');
+            const spreadIndicator = document.getElementById('spreadIndicator');
+            const leftPageStack = document.getElementById('leftPageStack');
+            const rightPageStack = document.getElementById('rightPageStack');
+
+            let currentSpread = 0;
+            let flippingSheetIndex = -1;
+            let flipTimer = null;
+
+            function applyStackZIndices(activeFlipIndex = -1) {
+                const coverEl = document.querySelector('.book-front-cover');
+                if (coverEl) {
+                    coverEl.style.zIndex = isBookOpen ? 10 : 50;
+                }
+
+                sheets.forEach((sheet, i) => {
+                    if (i === activeFlipIndex) {
+                        sheet.classList.add('is-flipping');
+                        sheet.style.zIndex = 60;
+                        return;
+                    }
+                    sheet.classList.remove('is-flipping');
+
+                    if (i < currentSpread) {
+                        sheet.classList.add('is-flipped');
+                        sheet.style.zIndex = 12 + i;
+                    } else {
+                        sheet.classList.remove('is-flipped');
+                        sheet.style.zIndex = 40 - i;
+                    }
+                });
+            }
+
+            function updateSpreadUI() {
+                const maxThickness = 18;
+                const minThickness = 3;
+                const leftThickness = currentSpread === 0
+                    ? 2
+                    : Math.round(minThickness + (currentSpread / totalSpreads) * (maxThickness - minThickness));
+                const rightThickness = Math.round(maxThickness - (currentSpread / totalSpreads) * (maxThickness - minThickness));
+
+                leftPageStack.style.width = `${leftThickness}px`;
+                rightPageStack.style.width = `${rightThickness}px`;
+                rightPageStack.style.right = `-${rightThickness}px`;
+
+                applyStackZIndices(flippingSheetIndex);
+
+                const leftPage = currentSpread * 2 + 1;
+                const rightPage = leftPage + 1;
+                spreadIndicator.textContent = `Hal. ${leftPage}–${rightPage} / ${totalPages}`;
+                btnPrevPage.disabled = currentSpread === 0;
+                btnNextPage.disabled = currentSpread === totalSpreads;
+            }
+
+            function flipToSpread(nextSpread) {
+                if (nextSpread === currentSpread || nextSpread < 0 || nextSpread > totalSpreads) return;
+
+                const isGoingForward = nextSpread > currentSpread;
+                const sheetIdx = isGoingForward ? currentSpread : currentSpread - 1;
+
+                // Selesaikan animasi sebelumnya dengan bersih jika pengguna membalik cepat
+                if (flipTimer) {
+                    clearTimeout(flipTimer);
+                    flipTimer = null;
+                    flippingSheetIndex = -1;
+                    applyStackZIndices(-1);
+                }
+
+                // Pisahkan pembaruan z-index dari transform menggunakan requestAnimationFrame
+                flippingSheetIndex = sheetIdx;
+                applyStackZIndices(flippingSheetIndex);
+
+                requestAnimationFrame(() => {
+                    currentSpread = nextSpread;
+                    playPageFlipSound();
+                    // Isolasi interaksi scroll/sentuh pada kotak surat (.page-note) agar tidak memicu flip halaman
+            document.querySelectorAll('.page-note').forEach(note => {
+                ['click', 'pointerdown', 'touchstart', 'touchmove', 'wheel'].forEach(evt => {
+                    note.addEventListener(evt, (e) => e.stopPropagation(), { passive: true });
+                });
+            });
+
+            updateSpreadUI();
+
+                    flipTimer = setTimeout(() => {
+                        flippingSheetIndex = -1;
+                        applyStackZIndices(-1);
+                        flipTimer = null;
+                    }, 720);
+                });
+            }
+
+            btnNextPage.addEventListener('click', () => {
+                if (currentSpread < totalSpreads) {
+                    flipToSpread(currentSpread + 1);
+                }
+            });
+
+            btnPrevPage.addEventListener('click', () => {
+                if (currentSpread > 0) {
+                    flipToSpread(currentSpread - 1);
+                }
+            });
+
+            // Klik langsung pada tepi halaman kanan/kiri untuk membalik
+            sheets.forEach((sheet, i) => {
+                const front = sheet.querySelector('.sheet-front');
+                const back = sheet.querySelector('.sheet-back');
+                front?.addEventListener('click', (e) => {
+                    if (!isBookOpen) return;
+                    if (e.target.closest('.polaroid-card, .page-note')) return;
+                    if (i === currentSpread && currentSpread < totalSpreads) {
+                        flipToSpread(currentSpread + 1);
+                    }
+                });
+                back?.addEventListener('click', (e) => {
+                    if (!isBookOpen) return;
+                    if (e.target.closest('.polaroid-card, .page-note')) return;
+                    if (i === currentSpread - 1 && currentSpread > 0) {
+                        flipToSpread(currentSpread - 1);
+                    }
+                });
+            });
+
+            updateSpreadUI();
+            updateBookScale();
+
+            // Tutup & Kunci Kembali Buku
+            btnCloseBook.addEventListener('click', () => {
+                stopBgMusic();
+                if (flipTimer) {
+                    clearTimeout(flipTimer);
+                    flipTimer = null;
+                }
+                flippingSheetIndex = -1;
+                isBookOpen = false;
+                setControlsVisible(false);
+                currentSpread = 0;
+                updateSpreadUI();
+                updateBookScale();
+                bookWrapper.classList.remove('is-open');
+
+                setTimeout(() => {
+                    claspStrap.classList.remove('is-released');
+                    padlockBtn.classList.remove('is-fallen', 'is-unlocking');
+                    padlockBtn.classList.add('padlock-pulse');
+                    topHint.classList.remove('opacity-0');
+                }, 950);
+            });
+
+            applyBookConfig();
+        });
+    </script>
+</body>
+</html>
